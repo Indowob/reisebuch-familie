@@ -41,10 +41,11 @@ export function neues(tagebuch, gemeldet, heute) {
   return { eintraege: neu(tagebuch.eintraege), fotos: neu(tagebuch.fotos) };
 }
 export function meldung({ eintraege, fotos }) {
-  const tage = [...new Set([...eintraege, ...fotos].map(x => x.d))], n = fotos.length, d = tage.length === 1 && new Date(tage[0]), vom = d ? ` vom ${d.getUTCDate()}. ${MON[d.getUTCMonth()]}` : "";
+  const tage = [...new Set([...eintraege, ...fotos].map(x => x.d))], n = fotos.length, v = fotos.filter(x => x.m).length, f = n - v, d = tage.length === 1 && new Date(tage[0]), vom = d ? ` vom ${d.getUTCDate()}. ${MON[d.getUTCMonth()]}` : "";
   const liste = l => l.slice(0, 3).join(", ") + (l.length > 3 ? ` und ${l.length - 3} mehr` : ""), sauber = (l, k) => l.map(x => (x[k] || "").trim()).filter(Boolean), texte = sauber(eintraege, "t"), schrift = sauber(fotos, "b");
-  const x = texte.length ? kurz(liste(texte), 150) + (n ? ` · Dazu ${n === 1 ? "ein neues Foto" : `${n} neue Fotos`}` : "") : n === 1 ? schrift[0] || (vom ? vom.trim().replace("v", "V") : "Jetzt ansehen") : `${n} neue Fotos${vom}${schrift.length ? ": " + liste(schrift) : ""}`;
-  return { t: texte.length ? "Neues aus Thailand" : n === 1 ? "Ein neues Foto aus Thailand" : "Neue Fotos aus Thailand", x: kurz(x, 180), z: d ? "#/heute/" + tage[0] : "#/fotos" };
+  const zahl = (n, wort, ein = "ein") => n && (n === 1 ? `${ein} neues ${wort}` : `${n} neue ${wort}s`), dazu = [zahl(f, "Foto"), zahl(v, "Video")].filter(Boolean).join(" und "), gross = s => s[0].toUpperCase() + s.slice(1);
+  const x = texte.length ? kurz(liste(texte), 150) + (n ? ` · Dazu ${dazu}` : "") : n === 1 ? schrift[0] || (vom ? vom.trim().replace("v", "V") : "Jetzt ansehen") : `${gross(dazu)}${vom}${schrift.length ? ": " + liste(schrift) : ""}`;
+  return { t: texte.length ? "Neues aus Thailand" : n === 1 ? `Ein neues ${v ? "Video" : "Foto"} aus Thailand` : `Neue ${[f && "Fotos", v && "Videos"].filter(Boolean).join(" und ")} aus Thailand`, x: kurz(x, 180), z: d ? "#/heute/" + tage[0] : "#/fotos" };
 }
 
 async function los(umgebung) {
