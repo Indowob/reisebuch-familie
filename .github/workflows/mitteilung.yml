@@ -1,0 +1,28 @@
+# Mitteilungen an die Familie: zehn Minuten sammeln, dann senden. Nachts (22 bis 8 Uhr in Deutschland) wird gewartet und morgens nachgeholt.
+name: Mitteilung
+on:
+  push:
+    branches: [main]
+    paths: [tagebuch.json]
+  schedule:
+    - cron: "7 7 * * *"
+    - cron: "37 7 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  senden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Auf Weiteres warten
+        if: github.event_name == 'push'
+        run: sleep 600
+      - name: Senden
+        run: |
+          curl -sf --retry 3 -H "Accept: application/vnd.github.raw" -H "Authorization: Bearer $GH" "https://api.github.com/repos/$GITHUB_REPOSITORY/contents/mitteilung.mjs?ref=main" -o mitteilung.mjs
+          node mitteilung.mjs
+        env:
+          GEHEIM: ${{ secrets.MITTEILUNG }}
+          GH: ${{ github.token }}
+          ART: ${{ github.event_name }}
