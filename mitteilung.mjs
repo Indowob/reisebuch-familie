@@ -59,6 +59,7 @@ async function los(umgebung) {
   else {
     if (nachtruhe(jetzt)) return console.log("Nachtruhe, wird morgens nachgeholt.");
     if (ART === "push") { const l = await (await ruf(GH, `${HIER}/commits?path=tagebuch.json&per_page=1`)).json(); if (l[0]?.sha !== GITHUB_SHA) return console.log("Es kam noch etwas dazu, der spätere Lauf übernimmt."); }
+    if (ART === "schedule") { const l = await (await ruf(GH, `${HIER}/commits?path=tagebuch.json&per_page=1`)).json(); if (jetzt - Date.parse(l[0]?.commit?.committer?.date) < 13 * 60000) return console.log("Gerade erst hochgeladen, der Lauf nach dem Sammeln übernimmt."); }
     const tb = await lies(GH, HIER + "/contents/tagebuch.json"); if (!tb.s) return console.log("Noch kein Tagebuch.");
     const ort = G.gaeste + "/contents/gemeldet.json", alt = await lies(G.marke, ort), ids = alt.s ? JSON.parse(alt.s) : [], N = neues(await oeffnen(G.tagebuch, tb.s), new Set(ids), tagIn("Asia/Bangkok", jetzt)), frisch = [...N.eintraege, ...N.fotos].map(x => x.i);
     if (!frisch.length) return console.log("Nichts Neues.");
