@@ -1,12 +1,13 @@
 # Mitteilungen an die Familie: zehn Minuten sammeln, dann senden. Nachts (22 bis 8 Uhr in Deutschland) wird gewartet und morgens nachgeholt.
+# GitHub startet geplante Läufe oft Stunden zu spät oder gar nicht, deshalb viele kurze Versuche. Ist nichts Neues da, endet ein Lauf nach Sekunden, doppelt gesendet wird nie.
 name: Mitteilung
 on:
   push:
     branches: [main]
     paths: [tagebuch.json]
   schedule:
-    - cron: "7 7 * * *"
-    - cron: "37 7 * * *"
+    - cron: "7,22,37,52 6-9 * * *"
+    - cron: "17,47 10-20 * * *"
   workflow_dispatch:
 permissions:
   contents: read
