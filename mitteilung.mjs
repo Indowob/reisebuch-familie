@@ -45,7 +45,7 @@ export function meldung({ eintraege, fotos }) {
   const liste = l => l.slice(0, 3).join(", ") + (l.length > 3 ? ` und ${l.length - 3} mehr` : ""), sauber = (l, k) => l.map(x => (x[k] || "").trim()).filter(Boolean), texte = sauber(eintraege, "t"), schrift = sauber(fotos, "b");
   const zahl = (n, wort, ein = "ein") => n && (n === 1 ? `${ein} neues ${wort}` : `${n} neue ${wort}s`), dazu = [zahl(f, "Foto"), zahl(v, "Video")].filter(Boolean).join(" und "), gross = s => s[0].toUpperCase() + s.slice(1);
   const x = texte.length ? kurz(liste(texte), 150) + (n ? ` · Dazu ${dazu}` : "") : n === 1 ? schrift[0] || (vom ? vom.trim().replace("v", "V") : "Jetzt ansehen") : `${gross(dazu)}${vom}${schrift.length ? ": " + liste(schrift) : ""}`;
-  return { t: texte.length ? "Neues aus Thailand" : n === 1 ? `Ein neues ${v ? "Video" : "Foto"} aus Thailand` : `Neue ${[f && "Fotos", v && "Videos"].filter(Boolean).join(" und ")} aus Thailand`, x: kurz(x, 180), z: d ? "#/heute/" + tage[0] : "#/fotos" };
+  return { t: texte.length ? "Neues aus Thailand" : n === 1 ? `Ein neues ${v ? "Video" : "Foto"} aus Thailand` : `Neue ${[f && "Fotos", v && "Videos"].filter(Boolean).join(" und ")} aus Thailand`, x: kurz(x, 180), z: n && !texte.length ? (n === 1 ? `#/heute/${tage[0]}/${fotos[0].i}` : `#/fotos/${fotos[0].i}`) : d ? "#/heute/" + tage[0] : "#/fotos" };            // ein Bild: groß öffnen; mehrere: Fotoseite beim ersten neuen; mit Text: der Tag
 }
 
 async function los(umgebung) {
