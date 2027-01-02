@@ -32,7 +32,12 @@ export const packen = async (k, o) => { const iv = crypto.getRandomValues(new Ui
 
 /* Was ist neu? Nur Tage bis heute (thailändische Zeit): Pläne und Proben für später lösen nichts aus. */
 const MON = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
-const kurz = (s, n) => s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s;
+/* Höchstens n Zeichen, gekürzt wird zwischen zwei Wörtern */
+export const kurz = (s, n) => { const z = [...s.replace(/\s+/g, " ").trim()]; if (z.length <= n) return z.join(""); const t = z.slice(0, n - 1).join(""), w = z[n - 1] === " " ? t.length : t.lastIndexOf(" "); return t.slice(0, w > n * .6 ? w : t.length).replace(/[\s.,;:–-]+$/, "") + "…"; };
+/* Zwischen zwei Mitteilungen liegt mindestens eine Stunde. In der Merkliste steht neben den Kennungen der Zeitpunkt der letzten als „@Millisekunden“ */
+export const ABSTAND = 3600000;
+export const wartezeit = (ids, jetzt) => { const t = Math.max(0, ...ids.filter(x => x[0] === "@").map(x => +x.slice(1) || 0)); return Math.min(ABSTAND, Math.max(0, t + ABSTAND - jetzt)); };
+export const gemerkt = (ids, frisch, jetzt) => [...ids.filter(x => x[0] !== "@"), ...frisch, "@" + jetzt];
 export const tagIn = (zone, ms) => new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
 export const stundeIn = (zone, ms) => +new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", hourCycle: "h23" }).format(ms);
 export const nachtruhe = ms => { const s = stundeIn("Europe/Berlin", ms); return s >= 22 || s < 8; };
@@ -40,15 +45,17 @@ export function neues(tagebuch, gemeldet, heute) {
   const neu = l => (l || []).filter(x => x.d <= heute && !gemeldet.has(x.i));
   return { eintraege: neu(tagebuch.eintraege), fotos: neu(tagebuch.fotos) };
 }
+/* Der Text muss ungekürzt in die Vorschau passen: Titel bis 35 Zeichen mit der Anzahl, darunter höchstens 80 Zeichen aus den Beschriftungen */
+const PLATZ = 80;
 export function meldung({ eintraege, fotos }) {
-  const tage = [...new Set([...eintraege, ...fotos].map(x => x.d))], n = fotos.length, v = fotos.filter(x => x.m).length, f = n - v, d = tage.length === 1 && new Date(tage[0]), vom = d ? ` vom ${d.getUTCDate()}. ${MON[d.getUTCMonth()]}` : "";
-  const liste = l => l.slice(0, 3).join(", ") + (l.length > 3 ? ` und ${l.length - 3} mehr` : ""), sauber = (l, k) => l.map(x => (x[k] || "").trim()).filter(Boolean), texte = sauber(eintraege, "t"), schrift = sauber(fotos, "b");
-  const zahl = (n, wort, ein = "ein") => n && (n === 1 ? `${ein} neues ${wort}` : `${n} neue ${wort}s`), dazu = [zahl(f, "Foto"), zahl(v, "Video")].filter(Boolean).join(" und "), gross = s => s[0].toUpperCase() + s.slice(1);
-  const x = texte.length ? kurz(liste(texte), 150) + (n ? ` · Dazu ${dazu}` : "") : n === 1 ? schrift[0] || (vom ? vom.trim().replace("v", "V") : "Jetzt ansehen") : `${gross(dazu)}${vom}${schrift.length ? ": " + liste(schrift) : ""}`;
-  return { t: texte.length ? "Neues aus Thailand" : n === 1 ? `Ein neues ${v ? "Video" : "Foto"} aus Thailand` : `Neue ${[f && "Fotos", v && "Videos"].filter(Boolean).join(" und ")} aus Thailand`, x: kurz(x, 180), z: n && !texte.length ? (n === 1 ? `#/heute/${tage[0]}/${fotos[0].i}` : `#/fotos/${fotos[0].i}`) : d ? "#/heute/" + tage[0] : "#/fotos" };            // ein Bild: groß öffnen; mehrere: Fotoseite beim ersten neuen; mit Text: der Tag
+  const tage = [...new Set([...eintraege, ...fotos].map(x => x.d))], n = fotos.length, v = fotos.filter(x => x.m).length, f = n - v, d = tage.length === 1 && new Date(tage[0]);
+  const sauber = (l, k) => l.map(x => (x[k] || "").trim()).filter(Boolean), texte = sauber(eintraege, "t"), schrift = sauber(fotos, "b"), teil = (z, wort) => z === 1 ? `1 ${wort}` : `${z} ${wort}s`, bilder = [f && teil(f, "Foto"), v && teil(v, "Video")].filter(Boolean).join(" und ");
+  const reihen = (l, platz) => { let t = ""; for (const x of l) { const mehr = t ? t + " · " + x : x; if ([...mehr].length > platz) return t || kurz(x, platz); t = mehr; } return t; };                          // nur ganze Beschriftungen, so viele wie passen
+  const mit = texte.length && n ? ` · Dazu ${bilder}` : "", x = texte.length ? reihen(texte, PLATZ - mit.length) + mit : reihen(schrift, PLATZ) || (d ? `Vom ${d.getUTCDate()}. ${MON[d.getUTCMonth()]}` : "Jetzt ansehen");
+  return { t: texte.length ? "Neues aus Thailand" : n === 1 ? `Neues ${v ? "Video" : "Foto"} aus Thailand` : f && v ? `Neu: ${bilder}` : `${n} neue ${v ? "Videos" : "Fotos"} aus Thailand`, x, z: n && !texte.length ? (n === 1 ? `#/heute/${tage[0]}/${fotos[0].i}` : `#/fotos/${fotos[0].i}`) : d ? "#/heute/" + tage[0] : "#/fotos" };            // ein Bild: groß öffnen; mehrere: Fotoseite beim ersten neuen; mit Text: der Tag
 }
 
-async function los(umgebung) {
+async function los(umgebung, runde = 0) {
   const { GEHEIM, GH, ART, GITHUB_REPOSITORY: HIER, GITHUB_SHA } = umgebung, jetzt = Date.now(), probe = ART === "workflow_dispatch";
   if (!GEHEIM) return console.log("Noch kein Geheimnis hinterlegt, nichts zu tun.");
   const G = JSON.parse(GEHEIM), api = "https://api.github.com/repos/", ruf = (marke, u, mehr = {}) => fetch(api + u, { ...mehr, headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + marke, "User-Agent": "mitteilung" } });
@@ -63,7 +70,9 @@ async function los(umgebung) {
     const tb = await lies(GH, HIER + "/contents/tagebuch.json"); if (!tb.s) return console.log("Noch kein Tagebuch.");
     const ort = G.gaeste + "/contents/gemeldet.json", alt = await lies(G.marke, ort), ids = alt.s ? JSON.parse(alt.s) : [], N = neues(await oeffnen(G.tagebuch, tb.s), new Set(ids), tagIn("Asia/Bangkok", jetzt)), frisch = [...N.eintraege, ...N.fotos].map(x => x.i);
     if (!frisch.length) return console.log("Nichts Neues.");
-    const w = await schreib(G.marke, ort, JSON.stringify([...ids, ...frisch]), alt.sha, "Gemeldet");                 // erst merken, dann senden: lieber einmal zu wenig als doppelt
+    const warten = wartezeit(ids, jetzt);                                                                          // bis die Stunde um ist, sammelt dieser Lauf weiter und prüft dann alles noch einmal
+    if (warten) { if (runde > 1) return console.log("Ein späterer Lauf übernimmt."); console.log(`Die letzte Mitteilung ist noch keine Stunde her, weiter in ${Math.ceil(warten / 60000)} Minuten.`); await new Promise(ok => setTimeout(ok, warten + 2000)); return los(umgebung, runde + 1); }
+    const w = await schreib(G.marke, ort, JSON.stringify(gemerkt(ids, frisch, jetzt)), alt.sha, "Gemeldet");                 // erst merken, dann senden: lieber einmal zu wenig als doppelt
     if (w.status === 409 || w.status === 422) return console.log("Ein anderer Lauf war schneller."); if (!w.ok) throw new Error("Merken klappt nicht: " + w.status);
     m = meldung(N);
   }
