@@ -1,4 +1,4 @@
-# Mitteilungen an die Familie: zehn Minuten sammeln, dann senden. Nachts (22 bis 8 Uhr in Deutschland) wird gewartet und morgens nachgeholt.
+# Mitteilungen an die Familie: zehn Minuten sammeln, dann senden, höchstens einmal in der Stunde (der Lauf wartet dafür selbst und nimmt alles mit, was dazukommt). Nachts (22 bis 8 Uhr in Deutschland) wird gewartet und morgens nachgeholt.
 # GitHub startet geplante Läufe oft Stunden zu spät oder gar nicht, deshalb viele kurze Versuche. Ist nichts Neues da, endet ein Lauf nach Sekunden, doppelt gesendet wird nie.
 name: Mitteilung
 on:
@@ -14,7 +14,7 @@ permissions:
 jobs:
   senden:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 150
     steps:
       - name: Auf Weiteres warten
         if: github.event_name == 'push'
